@@ -93,7 +93,7 @@ export struct PublishTab {
         HdsNavigation(this.navPath) {
         if (this.messages.length === 0) {
           Column() {
-            Row().width('100%').height(120)
+            Row().width('100%').height(100)
             SymbolGlyph($r('sys.symbol.plus')).fontSize(48)
               .fontColor([this.isConnected ? '#007DFF40' : '#99000000'])
             Text('暂无消息').fontSize(16).fontColor('#99000000').margin({ top: 12 })
@@ -133,12 +133,11 @@ export struct PublishTab {
       Column() {
         Row() {
           Text('消息').fontSize(22).fontWeight(FontWeight.Bold).fontColor('#1A1A1A')
-        }.width('100%').padding({ left: 16, top: 48, bottom: 4 }).justifyContent(FlexAlign.Start)
-        Row() {
-          Circle({ width: 8, height: 8 }).fill(this.isConnected ? '#34C759' : '#FF3B30')
+          Circle({ width: 8, height: 8 }).fill(this.isConnected ? '#34C759' : '#FF3B30').margin({ left: 10 })
           Text(this.isConnected ? '已连接' : '未连接')
-            .fontSize(12).fontColor(this.isConnected ? '#34C759' : '#FF3B30').margin({ left: 6 })
-        }.width('100%').padding({ left: 16, right: 16, bottom: 8 })
+            .fontSize(12).fontColor(this.isConnected ? '#34C759' : '#FF3B30').margin({ left: 4 })
+        }.width('100%').padding({ left: 16, top: 48, bottom: 8 }).justifyContent(FlexAlign.Start)
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .hitTestBehavior(HitTestMode.Transparent)
