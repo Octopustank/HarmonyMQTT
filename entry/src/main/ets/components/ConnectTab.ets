@@ -4,6 +4,7 @@ import { Constants } from '../common/Constants';
 import { preferences } from '@kit.ArkData';
 import { MultiNavPathStack } from '@kit.ArkUI';
 import { HdsNavigation, ScrollEffectType, hdsMaterial, HdsNavigationTitleMode } from '@kit.UIDesignKit';
+import { MqttQos } from '@ohos/mqtt';
 
 interface SubPrefItem { topic: string; enabled: boolean; }
 
@@ -20,7 +21,13 @@ export struct ConnectTab {
 
   private stateCallback = (connected: boolean): void => {
     this.isConnected = connected;
-    if (!connected) this.isConnecting = false;
+    if (!connected) {
+      this.isConnecting = false;
+    } else {
+      this.isConnecting = false;
+      this.saveSettings();
+      this.autoSubscribeAll();
+    }
   };
 
   aboutToAppear(): void {
@@ -67,25 +74,39 @@ export struct ConnectTab {
     } catch (_e) {}
   }
 
-  async handleConnect(): Promise<void> {
+  handleConnect(): void {
     const portNum = parseInt(this.port);
-    if (isNaN(portNum) || portNum <= 0 || portNum > 65535) { this.showToast('请输入有效的端口号'); return; }
-    if (this.host.trim() === '') { this.showToast('请输入有效的 IP 地址'); return; }
+    if (isNaN(portNum) || portNum <= 0 || portNum > 65535) {
+      this.showToast('请输入有效的端口号'); return;
+    }
+    if (this.host.trim() === '') {
+      this.showToast('请输入有效的 IP 地址'); return;
+    }
     this.isConnecting = true;
-    try {
-      await this.mqttService.connect(this.host.trim(), portNum, this.clientId.trim());
-      this.isConnected = this.mqttService.getIsConnected();
-      this.isConnecting = false;
-      if (this.isConnected) { this.saveSettings(); this.showToast('连接成功'); }
-    } catch (err) {
-      this.isConnecting = false;
-      this.showToast('连接失败: ' + (err instanceof Error ? err.message : String(err)));
+    this.mqttService.connect(this.host.trim(), portNum, this.clientId.trim())
+      .then(() => { this.showToast('连接成功'); })
+      .catch((err: Error) => { this.showToast('连接失败: ' + err.message); });
+  }
+
+  handleCancelConnect(): void {
+    this.isConnecting = false;
+    this.mqttService.cancelConnect().catch(() => {});
+  }
+
+  async autoSubscribeAll(): Promise<void> {
+    for (const sub of this.subscriptions) {
+      if (sub.enabled && sub.topic.trim() !== '') {
+        try {
+          await this.mqttService.subscribe(sub.topic.trim(), Constants.DEFAULT_QOS as MqttQos);
+        } catch (err) {
+          console.error(`Auto-subscribe failed for ${sub.topic}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
     }
   }
 
-  async handleDisconnect(): Promise<void> {
-    try { await this.mqttService.disconnect(); } catch (_e) {}
-    this.isConnected = false;
+  handleDisconnect(): void {
+    this.mqttService.disconnect().catch(() => {});
   }
 
   handleAddSubscription(): void {
@@ -144,11 +165,14 @@ export struct ConnectTab {
             .margin({ left: 12, right: 12, top: 8, bottom: 4 })
 
             Row() {
-              Button(this.isConnecting ? '连接中...' : '连接')
+              Button(this.isConnecting ? '取消' : '连接')
                 .fontSize(15).fontWeight(FontWeight.Medium).height(44).borderRadius(22)
-                .backgroundColor(this.isConnecting ? '#99B3D9' : '#007DFF').fontColor(Color.White)
-                .enabled(!this.isConnecting).padding({ left: 48, right: 48 })
-                .onClick(() => { this.handleConnect(); })
+                .backgroundColor(this.isConnecting ? '#FF3B30' : '#007DFF').fontColor(Color.White)
+                .padding({ left: 48, right: 48 })
+                .onClick(() => {
+                  if (this.isConnecting) { this.handleCancelConnect(); }
+                  else { this.handleConnect(); }
+                })
             }.width('100%').justifyContent(FlexAlign.Center).padding({ top: 16, bottom: 8 })
           }
 

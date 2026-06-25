@@ -1,4 +1,4 @@
-import { MqttAsync, MqttClient, MqttClientOptions, MqttConnectOptions, MqttSubscribeOptions, MqttPublishOptions, MqttResponse, MqttMessage } from '@ohos/mqtt';
+import { MqttAsync, MqttClient, MqttClientOptions, MqttConnectOptions, MqttSubscribeOptions, MqttPublishOptions, MqttResponse, MqttMessage, MqttQos } from '@ohos/mqtt';
 import { ChatMessage } from '../model/MqttMessage';
 import { Constants } from '../common/Constants';
 import { connection } from '@kit.NetworkKit';
@@ -9,6 +9,7 @@ type StateCallback = (connected: boolean) => void;
 export class MqttService {
   private client: MqttClient | null = null;
   private isConnected: boolean = false;
+  private isConnecting: boolean = false;
   private messageCallbacks: MessageCallback[] = [];
   private stateCallbacks: StateCallback[] = [];
   private subscribedTopics: string[] = [];
@@ -19,6 +20,7 @@ export class MqttService {
   private currentClientId: string = '';
   private shouldReconnect: boolean = false;
   private netMonitorInited: boolean = false;
+  private netCon: connection.NetConnection | null = null;
 
   onMessage(callback: MessageCallback): void {
     const idx = this.messageCallbacks.indexOf(callback);
@@ -52,6 +54,10 @@ export class MqttService {
     return this.isConnected;
   }
 
+  getIsConnecting(): boolean {
+    return this.isConnecting;
+  }
+
   getSubscribedTopics(): string[] {
     const topics: string[] = [];
     for (const t of this.subscribedTopics) {
@@ -63,10 +69,11 @@ export class MqttService {
   async connect(host: string, port: number, clientId?: string): Promise<void> {
     this.lazyInitNetMonitor();
 
-    if (this.isConnected) {
-      await this.disconnect();
+    if (this.isConnected || this.isConnecting) {
+      await this.cancelConnect();
     }
 
+    this.isConnecting = true;
     this.currentHost = host;
     this.currentPort = port;
     this.currentClientId = clientId ? clientId : `hm_mqtt_${Date.now()}`;
@@ -94,19 +101,26 @@ export class MqttService {
       const errMsg = err ? err.message : 'unknown';
       console.error(`MQTT connection lost: ${errMsg}`);
       this.isConnected = false;
+      this.isConnecting = false;
       this.notifyStateChange(false);
 
-      if (this.shouldReconnect) {
+      if (this.shouldReconnect && !this.isConnecting) {
         this.scheduleReconnect();
       }
     });
 
     try {
-      const response: MqttResponse = await this.client.connect(connectOptions);
+      const connectTask = this.client.connect(connectOptions);
+      const response: MqttResponse = await this.withTimeout(
+        connectTask,
+        Constants.CONNECT_TIMEOUT_MS,
+        'Connection timed out'
+      );
       if (response.code !== 0) {
         throw new Error(response.message);
       }
       this.isConnected = true;
+      this.isConnecting = false;
       this.reconnectAttempts = 0;
       this.notifyStateChange(true);
 
@@ -118,15 +132,47 @@ export class MqttService {
         if (!data) {
           return;
         }
-        const chatMsg = new ChatMessage(data.topic, data.payload, false);
-        this.notifyMessage(chatMsg);
+        try {
+          const chatMsg = new ChatMessage(data.topic, data.payload, false);
+          this.notifyMessage(chatMsg);
+        } catch (e) {
+          console.error(`Message parse error: ${e instanceof Error ? e.message : String(e)}`);
+        }
       });
     } catch (err) {
+      this.isConnecting = false;
       this.isConnected = false;
+      this.client = null;
       this.notifyStateChange(false);
       const errorMsg = err instanceof Error ? err.message : String(err);
       throw new Error(`MQTT connect failed: ${errorMsg}`);
     }
+  }
+
+  private async withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error(message));
+      }, ms);
+      promise.then(
+        (result: T) => { clearTimeout(timer); resolve(result); },
+        (err: Error) => { clearTimeout(timer); reject(err); }
+      );
+    });
+  }
+
+  async cancelConnect(): Promise<void> {
+    this.shouldReconnect = false;
+    this.cancelReconnect();
+    this.isConnecting = false;
+    if (this.client) {
+      try {
+        await this.client.disconnect();
+      } catch (_e) {}
+      this.client = null;
+    }
+    this.isConnected = false;
+    this.notifyStateChange(false);
   }
 
   async disconnect(): Promise<void> {
@@ -136,7 +182,7 @@ export class MqttService {
     if (this.client && this.isConnected) {
       try {
         for (const topic of this.subscribedTopics) {
-          await this.client.unsubscribe({ topic: topic, qos: 1 as MqttQos });
+          await this.client.unsubscribe({ topic: topic, qos: 1 });
         }
         this.subscribedTopics = [];
         await this.client.disconnect();
@@ -147,15 +193,15 @@ export class MqttService {
 
     this.client = null;
     this.isConnected = false;
+    this.isConnecting = false;
     this.notifyStateChange(false);
   }
 
-  async subscribe(topic: string, qos: number = Constants.DEFAULT_QOS): Promise<void> {
+  async subscribe(topic: string, qos: MqttQos = Constants.DEFAULT_QOS as MqttQos): Promise<void> {
     if (!this.client || !this.isConnected) {
       throw new Error('Not connected to MQTT broker');
     }
-    const qosVal: MqttQos = qos as MqttQos;
-    await this.client.subscribe({ topic: topic, qos: qosVal });
+    await this.client.subscribe({ topic: topic, qos: qos });
 
     if (this.subscribedTopics.indexOf(topic) < 0) {
       this.subscribedTopics.push(topic);
@@ -166,7 +212,7 @@ export class MqttService {
     if (!this.client) {
       return;
     }
-    await this.client.unsubscribe({ topic: topic, qos: 1 as MqttQos });
+    await this.client.unsubscribe({ topic: topic, qos: 1 });
 
     const idx = this.subscribedTopics.indexOf(topic);
     if (idx >= 0) {
@@ -174,15 +220,14 @@ export class MqttService {
     }
   }
 
-  async publish(topic: string, payload: string, qos: number = Constants.DEFAULT_QOS): Promise<void> {
+  async publish(topic: string, payload: string, qos: MqttQos = Constants.DEFAULT_QOS as MqttQos): Promise<void> {
     if (!this.client || !this.isConnected) {
       throw new Error('Not connected to MQTT broker');
     }
-    const qosVal: MqttQos = qos as MqttQos;
     await this.client.publish({
       topic: topic,
       payload: payload,
-      qos: qosVal,
+      qos: qos,
       retained: false
     });
 
@@ -243,9 +288,9 @@ export class MqttService {
     }
     this.netMonitorInited = true;
     try {
-      const netCon = connection.createNetConnection();
-      netCon.on('netAvailable', () => {
-        if (this.shouldReconnect && !this.isConnected && this.currentHost !== '') {
+      this.netCon = connection.createNetConnection();
+      this.netCon.on('netAvailable', () => {
+        if (this.shouldReconnect && !this.isConnected && !this.isConnecting && this.currentHost !== '') {
           this.reconnectAttempts = 0;
           this.connect(this.currentHost, this.currentPort, this.currentClientId)
             .catch((err: Error) => {
@@ -253,12 +298,9 @@ export class MqttService {
             });
         }
       });
-      netCon.register(() => {});
+      this.netCon.register(() => {});
     } catch (e) {
       console.error(`Network monitor init failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 }
-
-// Import MqttQos type for casts
-type MqttQos = 0 | 1 | 2;
