@@ -224,15 +224,15 @@ export class MqttService {
     if (!this.client || !this.isConnected) {
       throw new Error('Not connected to MQTT broker');
     }
+    const msg = new ChatMessage(topic, payload, true);
+    this.notifyMessage(msg);
+
     await this.client.publish({
       topic: topic,
       payload: payload,
       qos: qos,
       retained: false
     });
-
-    const msg = new ChatMessage(topic, payload, true);
-    this.notifyMessage(msg);
   }
 
   private notifyMessage(msg: ChatMessage): void {
