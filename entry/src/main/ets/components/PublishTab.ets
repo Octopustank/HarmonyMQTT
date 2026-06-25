@@ -5,7 +5,7 @@ import { Constants } from '../common/Constants';
 import { motion } from '@kit.MultimodalAwarenessKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { MultiNavPathStack } from '@kit.ArkUI';
-import { HdsNavigation, ScrollEffectType, hdsMaterial } from '@kit.UIDesignKit';
+import { HdsNavigation, ScrollEffectType, hdsMaterial, HdsNavigationTitleMode } from '@kit.UIDesignKit';
 
 @Component
 export struct PublishTab {
@@ -89,10 +89,11 @@ export struct PublishTab {
 
   build() {
     Stack({ alignContent: this.fabOnRight ? Alignment.BottomEnd : Alignment.BottomStart }) {
-      HdsNavigation(this.navPath) {
+      Stack({ alignContent: Alignment.TopStart }) {
+        HdsNavigation(this.navPath) {
         if (this.messages.length === 0) {
           Column() {
-            Row().width('100%').height(56)
+            Row().width('100%').height(120)
             SymbolGlyph($r('sys.symbol.plus')).fontSize(48)
               .fontColor([this.isConnected ? '#007DFF40' : '#99000000'])
             Text('暂无消息').fontSize(16).fontColor('#99000000').margin({ top: 12 })
@@ -102,7 +103,7 @@ export struct PublishTab {
           .width('100%').height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
         } else {
           List({ scroller: this.scroller }) {
-            ListItem() { Row().width('100%').height(56).backgroundColor(Color.Transparent) }
+            ListItem() { Row().width('100%').height(80).backgroundColor(Color.Transparent) }
             ForEach(this.messages, (msg: ChatMessage) => {
               ListItem() { MessageItem({ message: msg }) }
             }, (msg: ChatMessage): string => msg.id)
@@ -124,6 +125,7 @@ export struct PublishTab {
           },
         },
       })
+      .titleMode(HdsNavigationTitleMode.FREE)
       .width('100%').height('100%')
       .backgroundColor('#F1F3F5')
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
@@ -140,6 +142,8 @@ export struct PublishTab {
       }
       .width('100%')
       .hitTestBehavior(HitTestMode.Transparent)
+      }
+      .width('100%').height('100%')
 
       Button() {
         SymbolGlyph($r('sys.symbol.plus')).fontSize(24).fontColor([Color.White])

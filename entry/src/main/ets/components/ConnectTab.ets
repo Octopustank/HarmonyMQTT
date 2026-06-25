@@ -3,7 +3,7 @@ import { SubscriptionItem } from '../model/SubscriptionItem';
 import { Constants } from '../common/Constants';
 import { preferences } from '@kit.ArkData';
 import { MultiNavPathStack } from '@kit.ArkUI';
-import { HdsNavigation, ScrollEffectType, hdsMaterial } from '@kit.UIDesignKit';
+import { HdsNavigation, ScrollEffectType, hdsMaterial, HdsNavigationTitleMode } from '@kit.UIDesignKit';
 
 interface SubPrefItem { topic: string; enabled: boolean; }
 
@@ -116,7 +116,7 @@ export struct ConnectTab {
       HdsNavigation(this.navPath) {
         Scroll() {
           Column() {
-            Row().width('100%').height(56)
+            Row().width('100%').height(120)
 
             if (!this.isConnected) {
             Column() {
@@ -209,6 +209,7 @@ export struct ConnectTab {
         }.width('100%')
       }
       .scrollable(ScrollDirection.Vertical).edgeEffect(EdgeEffect.Spring)
+      .align(Alignment.Top)
       .width('100%').height('100%')
     }
     .titleBar({
@@ -223,6 +224,7 @@ export struct ConnectTab {
         },
       },
     })
+    .titleMode(HdsNavigationTitleMode.FREE)
     .width('100%').height('100%')
     .backgroundColor('#F1F3F5')
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
