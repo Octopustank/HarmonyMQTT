@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "MQTT 客户端演示模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "MQTT Demo 主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "MQTT Demo"
+    },
+    {
+      "name": "detect_gesture_reason",
+      "value": "用于识别左右手握持姿态，自动调整按钮位置"
+    }
+  ]
+}

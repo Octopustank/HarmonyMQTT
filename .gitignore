@@ -1,0 +1,18 @@
+# ---------- HarmonyOS / DevEco Studio ----------
+.hvigor/
+build/
+**/oh_modules/
+node_modules/
+
+# ---------- IDE ----------
+.idea/
+*.iml
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+
+# ---------- Misc ----------
+*.log
+*.swp
+*.swo

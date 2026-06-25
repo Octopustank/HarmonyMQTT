@@ -1,0 +1,7 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "mqttdemo",
+  "version": "1.0.0",
+  "description": "MQTT Demo App for HarmonyOS NEXT",
+  "dependencies": {}
+}
