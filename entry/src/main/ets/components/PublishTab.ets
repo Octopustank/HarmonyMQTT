@@ -4,8 +4,8 @@ import { MessageItem } from './MessageItem';
 import { Constants } from '../common/Constants';
 import { motion } from '@kit.MultimodalAwarenessKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-
-const HEADER_HEIGHT = 120;
+import { MultiNavPathStack } from '@kit.ArkUI';
+import { HdsNavigation, ScrollEffectType, hdsMaterial } from '@kit.UIDesignKit';
 
 @Component
 export struct PublishTab {
@@ -17,8 +17,8 @@ export struct PublishTab {
   @State messages: ChatMessage[] = [];
   @State fabOnRight: boolean = true;
   @State isAtBottom: boolean = true;
-  @State headerBlur: number = 0;
   private scroller: Scroller = new Scroller();
+  private navPath: MultiNavPathStack = new MultiNavPathStack();
 
   private messageCallback = (msg: ChatMessage): void => {
     const updated = [...this.messages, msg];
@@ -89,9 +89,10 @@ export struct PublishTab {
 
   build() {
     Stack({ alignContent: this.fabOnRight ? Alignment.BottomEnd : Alignment.BottomStart }) {
-      Stack({ alignContent: Alignment.TopStart }) {
+      HdsNavigation(this.navPath) {
         if (this.messages.length === 0) {
           Column() {
+            Row().width('100%').height(56)
             SymbolGlyph($r('sys.symbol.plus')).fontSize(48)
               .fontColor([this.isConnected ? '#007DFF40' : '#99000000'])
             Text('暂无消息').fontSize(16).fontColor('#99000000').margin({ top: 12 })
@@ -101,7 +102,7 @@ export struct PublishTab {
           .width('100%').height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
         } else {
           List({ scroller: this.scroller }) {
-            ListItem() { Row().width('100%').height(HEADER_HEIGHT).backgroundColor(Color.Transparent) }
+            ListItem() { Row().width('100%').height(56).backgroundColor(Color.Transparent) }
             ForEach(this.messages, (msg: ChatMessage) => {
               ListItem() { MessageItem({ message: msg }) }
             }, (msg: ChatMessage): string => msg.id)
@@ -109,26 +110,36 @@ export struct PublishTab {
           }
           .width('100%').height('100%').edgeEffect(EdgeEffect.Spring)
           .onScrollIndex((_first: number, last: number) => { this.isAtBottom = last >= this.messages.length; })
-          .onScroll((_x: number, y: number) => { this.headerBlur = Math.min(4 + y * 0.15, 30); })
         }
-
-        Column() {
-          Row() {
-            Text('消息').fontSize(22).fontWeight(FontWeight.Bold).fontColor('#1A1A1A')
-          }.width('100%').padding({ left: 16, top: 48, bottom: 4 }).justifyContent(FlexAlign.Start)
-          Row() {
-            Circle({ width: 8, height: 8 }).fill(this.isConnected ? '#34C759' : '#FF3B30')
-            Text(this.isConnected ? '已连接' : '未连接')
-              .fontSize(12).fontColor(this.isConnected ? '#34C759' : '#FF3B30').margin({ left: 6 })
-          }.width('100%').padding({ left: 16, right: 16, bottom: 8 })
-        }
-        .width('100%')
-        .backgroundEffect({ radius: this.headerBlur, saturation: 20, brightness: 0.85, color: '#F0F1F3F5' })
-        .linearGradient({ angle: 180, colors: [['rgba(241,243,245,0.95)', 0], ['rgba(241,243,245,0)', 1]] })
-        .hitTestBehavior(HitTestMode.Transparent)
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
       }
-      .width('100%').height('100%').backgroundColor('#F1F3F5')
+      .titleBar({
+        style: {
+          scrollEffectOpts: {
+            enableScrollEffect: true,
+            scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR,
+          },
+          systemMaterialEffect: {
+            materialType: hdsMaterial.MaterialType.ADAPTIVE,
+            materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE,
+          },
+        },
+      })
+      .width('100%').height('100%')
+      .backgroundColor('#F1F3F5')
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
+
+      Column() {
+        Row() {
+          Text('消息').fontSize(22).fontWeight(FontWeight.Bold).fontColor('#1A1A1A')
+        }.width('100%').padding({ left: 16, top: 48, bottom: 4 }).justifyContent(FlexAlign.Start)
+        Row() {
+          Circle({ width: 8, height: 8 }).fill(this.isConnected ? '#34C759' : '#FF3B30')
+          Text(this.isConnected ? '已连接' : '未连接')
+            .fontSize(12).fontColor(this.isConnected ? '#34C759' : '#FF3B30').margin({ left: 6 })
+        }.width('100%').padding({ left: 16, right: 16, bottom: 8 })
+      }
+      .width('100%')
+      .hitTestBehavior(HitTestMode.Transparent)
 
       Button() {
         SymbolGlyph($r('sys.symbol.plus')).fontSize(24).fontColor([Color.White])

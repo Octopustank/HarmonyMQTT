@@ -2,8 +2,8 @@ import { MqttService } from '../service/MqttService';
 import { SubscriptionItem } from '../model/SubscriptionItem';
 import { Constants } from '../common/Constants';
 import { preferences } from '@kit.ArkData';
-
-const HEADER_HEIGHT = 120;
+import { MultiNavPathStack } from '@kit.ArkUI';
+import { HdsNavigation, ScrollEffectType, hdsMaterial } from '@kit.UIDesignKit';
 
 interface SubPrefItem { topic: string; enabled: boolean; }
 
@@ -16,7 +16,7 @@ export struct ConnectTab {
   @State isConnected: boolean = false;
   @State isConnecting: boolean = false;
   @State subscriptions: SubscriptionItem[] = [];
-  @State headerBlur: number = 0;
+  private navPath: MultiNavPathStack = new MultiNavPathStack();
 
   private stateCallback = (connected: boolean): void => {
     this.isConnected = connected;
@@ -113,10 +113,12 @@ export struct ConnectTab {
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      Scroll() {
-        Column() {
-          Row().width('100%').height(HEADER_HEIGHT)
-          if (!this.isConnected) {
+      HdsNavigation(this.navPath) {
+        Scroll() {
+          Column() {
+            Row().width('100%').height(56)
+
+            if (!this.isConnected) {
             Column() {
               Row() {
                 Text('IP').fontSize(15).fontColor('#1A1A1A').width(48)
@@ -207,9 +209,23 @@ export struct ConnectTab {
         }.width('100%')
       }
       .scrollable(ScrollDirection.Vertical).edgeEffect(EdgeEffect.Spring)
-      .align(Alignment.Top)
-      .onScroll((_x: number, y: number) => { this.headerBlur = Math.min(4 + y * 0.15, 30); })
       .width('100%').height('100%')
+    }
+    .titleBar({
+      style: {
+        scrollEffectOpts: {
+          enableScrollEffect: true,
+          scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR,
+        },
+        systemMaterialEffect: {
+          materialType: hdsMaterial.MaterialType.ADAPTIVE,
+          materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE,
+        },
+      },
+    })
+    .width('100%').height('100%')
+    .backgroundColor('#F1F3F5')
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
 
       Column() {
         Row() {
@@ -222,10 +238,7 @@ export struct ConnectTab {
         }.width('100%').padding({ left: 16, right: 16, bottom: 8 })
       }
       .width('100%')
-      .backgroundEffect({ radius: this.headerBlur, saturation: 20, brightness: 0.85, color: '#F0F1F3F5' })
-      .linearGradient({ angle: 180, colors: [['rgba(241,243,245,0.95)', 0], ['rgba(241,243,245,0)', 1]] })
       .hitTestBehavior(HitTestMode.Transparent)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
     }
     .width('100%').height('100%').backgroundColor('#F1F3F5')
   }
