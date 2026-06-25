@@ -5,6 +5,8 @@ import { Constants } from '../common/Constants';
 import { motion } from '@kit.MultimodalAwarenessKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 
+const HEADER_HEIGHT = 120;
+
 @Component
 export struct PublishTab {
   @Consume mqttService: MqttService;
@@ -99,7 +101,7 @@ export struct PublishTab {
           .width('100%').height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
         } else {
           List({ scroller: this.scroller }) {
-            ListItem() { Row().width('100%').height(120).backgroundColor(Color.Transparent) }
+            ListItem() { Row().width('100%').height(HEADER_HEIGHT).backgroundColor(Color.Transparent) }
             ForEach(this.messages, (msg: ChatMessage) => {
               ListItem() { MessageItem({ message: msg }) }
             }, (msg: ChatMessage): string => msg.id)
@@ -107,7 +109,7 @@ export struct PublishTab {
           }
           .width('100%').height('100%').edgeEffect(EdgeEffect.Spring)
           .onScrollIndex((_first: number, last: number) => { this.isAtBottom = last >= this.messages.length; })
-          .onScroll((_x: number, y: number) => {             this.headerBlur = Math.max(8, Math.min(y * 0.4, 28)); })
+          .onScroll((_x: number, y: number) => { this.headerBlur = Math.min(4 + y * 0.15, 30); })
         }
 
         Column() {
@@ -121,8 +123,8 @@ export struct PublishTab {
           }.width('100%').padding({ left: 16, right: 16, bottom: 8 })
         }
         .width('100%')
-        .backdropBlur(this.headerBlur)
-        .linearGradient({ angle: 180, colors: [['rgba(241,243,245,0.88)', 0], ['rgba(241,243,245,0)', 1]] })
+        .backgroundEffect({ radius: this.headerBlur, saturation: 20, brightness: 0.85, color: '#F0F1F3F5' })
+        .linearGradient({ angle: 180, colors: [['rgba(241,243,245,0.95)', 0], ['rgba(241,243,245,0)', 1]] })
         .hitTestBehavior(HitTestMode.Transparent)
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
       }

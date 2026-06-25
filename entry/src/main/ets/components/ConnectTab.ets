@@ -3,6 +3,8 @@ import { SubscriptionItem } from '../model/SubscriptionItem';
 import { Constants } from '../common/Constants';
 import { preferences } from '@kit.ArkData';
 
+const HEADER_HEIGHT = 120;
+
 interface SubPrefItem { topic: string; enabled: boolean; }
 
 @Component
@@ -113,7 +115,7 @@ export struct ConnectTab {
     Stack({ alignContent: Alignment.TopStart }) {
       Scroll() {
         Column() {
-          Row().width('100%').height(120)
+          Row().width('100%').height(HEADER_HEIGHT)
           if (!this.isConnected) {
             Column() {
               Row() {
@@ -206,7 +208,7 @@ export struct ConnectTab {
       }
       .scrollable(ScrollDirection.Vertical).edgeEffect(EdgeEffect.Spring)
       .align(Alignment.Top)
-      .onScroll((_x: number, y: number) => { this.headerBlur = this.headerBlur = Math.max(8, Math.min(y * 0.4, 28));; })
+      .onScroll((_x: number, y: number) => { this.headerBlur = Math.min(4 + y * 0.15, 30); })
       .width('100%').height('100%')
 
       Column() {
@@ -220,8 +222,8 @@ export struct ConnectTab {
         }.width('100%').padding({ left: 16, right: 16, bottom: 8 })
       }
       .width('100%')
-      .backdropBlur(this.headerBlur)
-      .linearGradient({ angle: 180, colors: [['rgba(241,243,245,0.88)', 0], ['rgba(241,243,245,0)', 1]] })
+      .backgroundEffect({ radius: this.headerBlur, saturation: 20, brightness: 0.85, color: '#F0F1F3F5' })
+      .linearGradient({ angle: 180, colors: [['rgba(241,243,245,0.95)', 0], ['rgba(241,243,245,0)', 1]] })
       .hitTestBehavior(HitTestMode.Transparent)
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
     }
