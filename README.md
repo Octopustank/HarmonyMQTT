@@ -2,6 +2,19 @@
 
 基于 HarmonyOS NEXT (API 24) + ArkTS 的 MQTT 客户端 Demo。
 
+## 预览
+
+<table>
+  <tr>
+    <td align="center"><img src="pics/MQTT_Connect.jpg" width="280" alt="连接页面"></td>
+    <td align="center"><img src="pics/MQTT_Msg.jpg" width="280" alt="消息页面"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>连接管理</strong><br>MQTT 连接/断开、订阅管理</td>
+    <td align="center"><strong>消息收发</strong><br>实时消息气泡、发布/订阅</td>
+  </tr>
+</table>
+
 ## 功能
 - MQTT 连接/断开管理
 - 发布/订阅消息
