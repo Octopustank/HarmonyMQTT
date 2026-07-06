@@ -16,3 +16,6 @@ Thumbs.db
 *.log
 *.swp
 *.swo
+
+# ---------- OpenCode / Agent ----------
+.omo/run-continuation/
